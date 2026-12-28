@@ -132,9 +132,15 @@ func ignoreProtocol(protocol string) bool {
 func parseResults(patternIDs map[string]string, dependsOn map[string][]string) (deps ftypes.Dependencies) {
 	// find dependencies by patterns
 	for pkgID, depPatterns := range dependsOn {
-		depIDs := xslices.Map(depPatterns, func(pattern string) string {
-			return patternIDs[pattern]
-		})
+		var depIDs []string
+		for _, pattern := range depPatterns {
+			if depID := patternIDs[pattern]; depID != "" {
+				depIDs = append(depIDs, depID)
+			}
+		}
+		if len(depIDs) == 0 {
+			continue
+		}
 		deps = append(deps, ftypes.Dependency{
 			ID:        pkgID,
 			DependsOn: depIDs,
@@ -262,6 +268,9 @@ func parseDependencies(scanner *LineScanner) (deps []string) {
 			// finished dependencies block
 			return deps
 		}
+		if dep == "" {
+			continue
+		}
 		deps = append(deps, dep)
 	}
 
@@ -272,6 +281,9 @@ func parseDependency(line string) (string, error) {
 	name, version, err := getDependency(line)
 	if err != nil {
 		return "", err
+	}
+	if name == "" {
+		return "", nil
 	}
 	return packageID(name, version), nil
 }

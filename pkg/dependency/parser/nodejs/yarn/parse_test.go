@@ -3,6 +3,7 @@ package yarn
 import (
 	"os"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -327,4 +328,36 @@ func TestParse(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestParseSkipsEmptyProtocolDependencies(t *testing.T) {
+	const lockfile = `# yarn lockfile v1
+
+__metadata:
+  version: 8
+
+"debug@npm:4.3.4":
+  version: 4.3.4
+  dependencies:
+    localpkg: "workspace:*"
+    ms: "npm:2.1.2"
+
+"onlyproto@npm:1.0.0":
+  version: 1.0.0
+  dependencies:
+    localpkg: "workspace:*"
+
+"ms@npm:2.1.2":
+  version: 2.1.2
+`
+
+	_, deps, _, err := NewParser().Parse(t.Context(), strings.NewReader(lockfile))
+	require.NoError(t, err)
+
+	assert.Equal(t, []ftypes.Dependency{
+		{
+			ID:        "debug@4.3.4",
+			DependsOn: []string{"ms@2.1.2"},
+		},
+	}, deps)
 }
