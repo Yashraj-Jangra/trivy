@@ -51,6 +51,15 @@ func (p *Parser) splitLine(line string) []string {
 		operators = []string{"=="}
 	}
 
+	if p.useMinVersion {
+		// Prefer exact non-wildcard pins over range specifiers regardless of order.
+		for spec := range strings.SplitSeq(specs, ",") {
+			if ver, found := strings.CutPrefix(spec, "=="); found && !strings.HasSuffix(ver, ".*") {
+				return []string{name, ver}
+			}
+		}
+	}
+
 	// Iterate over comma-separated version specifiers and find a usable version.
 	for _, op := range operators {
 		for spec := range strings.SplitSeq(specs, ",") {

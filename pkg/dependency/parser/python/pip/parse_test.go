@@ -2,6 +2,7 @@ package pip
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -173,4 +174,20 @@ func TestRemoveExtras(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestParsePrefersExactVersionOverRange(t *testing.T) {
+	const reqs = `requests>=2.0.0,==2.31.0
+flask~=2.0,==2.3.3
+pyjwt==1.*,>=1.2
+`
+
+	got, _, err := NewParser(true).Parse(t.Context(), strings.NewReader(reqs))
+	require.NoError(t, err)
+
+	assert.Equal(t, []ftypes.Package{
+		{Name: "requests", Version: "2.31.0", Locations: []ftypes.Location{{StartLine: 1, EndLine: 1}}},
+		{Name: "flask", Version: "2.3.3", Locations: []ftypes.Location{{StartLine: 2, EndLine: 2}}},
+		{Name: "pyjwt", Version: "1.2", Locations: []ftypes.Location{{StartLine: 3, EndLine: 3}}},
+	}, got)
 }
